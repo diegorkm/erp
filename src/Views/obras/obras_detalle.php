@@ -1,5 +1,4 @@
 <form action="index.php?r=obras/addMaterial" method="POST" class="mb-4">
-
     <input type="hidden" name="obra_id" value="<?= $obra['id'] ?>">
 
     <div class="mb-3">
@@ -18,18 +17,8 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Costo total</label>
-        <input type="number" name="costo" step="0.01" class="form-control" required>
-    </div>
-
-    <div class="mb-3">
         <label class="form-label">Fecha</label>
         <input type="date" name="fecha" class="form-control">
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Observaciones</label>
-        <textarea name="observaciones" class="form-control"></textarea>
     </div>
 
     <button type="submit" class="btn btn-success">Añadir Material</button>

@@ -1,14 +1,11 @@
 <?php
 
 require_once __DIR__ . '/../../Core/Model.php';
-require_once __DIR__ . '/../../Core/Database.php';
 
 class TiendaModel extends Model {
 
     public static function all() {
-        return self::db()->query("
-            SELECT * FROM tiendas ORDER BY id DESC
-        ")->fetchAll(PDO::FETCH_ASSOC);
+        return self::db()->query("SELECT * FROM tiendas ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public static function find($id) {
@@ -32,15 +29,29 @@ class TiendaModel extends Model {
         self::db()->prepare("DELETE FROM tiendas WHERE id = ?")->execute([$id]);
     }
 
+    // Lista items del proveedor con nombre de producto + precio
     public static function getItems($tienda_id) {
-        $stmt = self::db()->prepare("SELECT * FROM tienda_items WHERE tienda_id = ?");
+        $stmt = self::db()->prepare("
+            SELECT ti.id, ti.tienda_id, ti.producto_id, ti.precio,
+                   p.nombre AS producto
+            FROM tienda_items ti
+            JOIN productos p ON p.id = ti.producto_id
+            WHERE ti.tienda_id = ?
+            ORDER BY p.nombre
+        ");
         $stmt->execute([$tienda_id]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public static function addItem($tienda_id, $item) {
-        $stmt = self::db()->prepare("INSERT INTO tienda_items (tienda_id, item) VALUES (?, ?)");
-        $stmt->execute([$tienda_id, $item]);
+    // Inserta o actualiza precio del proveedor para un producto
+    public static function upsertItem($tienda_id, $producto_id, $precio) {
+        $stmt = self::db()->prepare("
+            INSERT INTO tienda_items (tienda_id, producto_id, precio)
+            VALUES (?, ?, ?)
+            ON CONFLICT(tienda_id, producto_id)
+            DO UPDATE SET precio = excluded.precio
+        ");
+        $stmt->execute([$tienda_id, $producto_id, $precio]);
     }
 
     public static function deleteItem($id) {

@@ -177,6 +177,11 @@ switch ($uri) {
         require __DIR__ . '/../Modules/Obras/ObraController.php';
         (new ObraController())->detalle();
         break;
+    
+    case 'obras/materiales':
+        require __DIR__ . '/../Modules/Obras/ObraController.php';
+        (new ObraController())->materiales();
+        break;
 
     case 'obras/addMaterial':
         require __DIR__ . '/../Modules/Obras/ObraController.php';

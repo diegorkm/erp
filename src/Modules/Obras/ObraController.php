@@ -1,35 +1,34 @@
 <?php
 
+require_once __DIR__ . '/../../Core/Controller.php';
 require_once __DIR__ . '/ObraModel.php';
 require_once __DIR__ . '/ObraMaterialModel.php';
-require_once __DIR__ . '/../../Core/Controller.php';
+require_once __DIR__ . '/../Productos/ProductoModel.php';
 
 class ObraController extends Controller {
 
-    // MOSTRAR LISTA
     public function index() {
         $obras = ObraModel::all();
-        $this->view("obras/obras_listar", compact("obras"));
+        $this->view('obras/obras_listar', compact('obras'));
     }
 
-    // CREAR / EDITAR EN UNA SOLA VISTA
     public function form() {
-        $id = $_GET["id"] ?? null;
+        $obra = null;
+        if (isset($_GET['id'])) {
+            $obra = ObraModel::find((int)$_GET['id']);
+        }
 
-        if ($_SERVER["REQUEST_METHOD"] === "POST") {
-
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = [
-                "nombre" => $_POST["nombre"],
-                "direccion" => $_POST["direccion"],
-                "cliente" => $_POST["cliente"],
-                "comuna" => $_POST["comuna"],
-                "fecha_inicio" => $_POST["fecha_inicio"],
-                "fecha_fin" => $_POST["fecha_fin"],
-                "estado" => $_POST["estado"]
+                "nombre" => $_POST["nombre"] ?? "",
+                "ubicacion" => $_POST["ubicacion"] ?? "",
+                "fecha_inicio" => $_POST["fecha_inicio"] ?? null,
+                "fecha_fin" => $_POST["fecha_fin"] ?? null,
+                "estado" => $_POST["estado"] ?? "En ejecución",
             ];
 
-            if ($id) {
-                ObraModel::update($id, $data);
+            if ($obra && isset($obra["id"])) {
+                ObraModel::update((int)$obra["id"], $data);
             } else {
                 ObraModel::create($data);
             }
@@ -38,38 +37,57 @@ class ObraController extends Controller {
             exit;
         }
 
-        $obra = $id ? ObraModel::find($id) : null;
-        $this->view("obras/obras_form", compact("obra"));
+        $this->view('obras/obras_form', compact('obra'));
     }
 
-    // DETALLE (MATERIALES, COSTOS, ETC)
     public function detalle() {
-        $id = $_GET["id"];
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
         $obra = ObraModel::find($id);
-        $materiales = ObraMaterialModel::materialesByObra($id);
-        $productos = ObraMaterialModel::listarProductos();
+        if (!$obra) {
+            header("Location: index.php?r=obras");
+            exit;
+        }
 
-        $this->view("obras/obras_detalle", compact("obra", "materiales", "productos"));
+        $materiales = ObraMaterialModel::materialesByObra($id);
+        $productos = ProductoModel::all();
+
+        $this->view('obras/obras_detalle', compact('obra', 'materiales', 'productos'));
     }
 
-    // AGREGAR MATERIAL A LA OBRA
     public function addMaterial() {
-        $data = [
-            "obra_id" => $_POST["obra_id"],
-            "producto_id" => $_POST["producto_id"],
-            "cantidad" => $_POST["cantidad"],
-            "costo" => $_POST["costo"],
-            "fecha" => $_POST["fecha"],
-            "observaciones" => $_POST["observaciones"]
-        ];
+        $obra_id = isset($_POST['obra_id']) ? (int)$_POST['obra_id'] : 0;
+        $producto_id = isset($_POST['producto_id']) ? (int)$_POST['producto_id'] : 0;
+        $cantidad = isset($_POST['cantidad']) ? (float)$_POST['cantidad'] : 0;
+        $fecha = $_POST['fecha'] ?? date('Y-m-d');
 
-        ObraMaterialModel::addMaterial($data);
+        if ($obra_id > 0 && $producto_id > 0 && $cantidad > 0) {
+            ObraMaterialModel::addMaterial($obra_id, $producto_id, $cantidad, $fecha);
+        }
 
-        header("Location: index.php?r=obras/detalle&id=" . $_POST["obra_id"]);
+        header("Location: index.php?r=obras/detalle&id=$obra_id");
+        exit;
+    }
+
+    public function materiales() {
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+
+        $obra = ObraModel::find($id);
+        if (!$obra) {
+            header("Location: index.php?r=obras");
+            exit;
+        }
+
+        $materiales = ObraMaterialModel::materialesByObra($id);
+
+        $this->view('obras/obras_materiales', compact('obra', 'materiales'));
     }
 
     public function borrar() {
-        ObraModel::delete($_GET["id"]);
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        if ($id > 0) {
+            ObraModel::delete($id);
+        }
         header("Location: index.php?r=obras");
+        exit;
     }
 }

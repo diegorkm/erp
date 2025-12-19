@@ -16,8 +16,8 @@ class ObraModel extends Model {
 
     public static function create($data) {
         $stmt = self::db()->prepare("
-            INSERT INTO obras (nombre, direccion, cliente, comuna, fecha_inicio, fecha_fin, estado)
-            VALUES (:nombre, :direccion, :cliente, :comuna, :fecha_inicio, :fecha_fin, :estado)
+            INSERT INTO obras (nombre, ubicacion, fecha_inicio, fecha_fin, estado)
+            VALUES (:nombre, :ubicacion, :fecha_inicio, :fecha_fin, :estado)
         ");
         $stmt->execute($data);
     }
@@ -27,9 +27,7 @@ class ObraModel extends Model {
         $stmt = self::db()->prepare("
             UPDATE obras SET
                 nombre = :nombre,
-                direccion = :direccion,
-                cliente = :cliente,
-                comuna = :comuna,
+                ubicacion = :ubicacion,
                 fecha_inicio = :fecha_inicio,
                 fecha_fin = :fecha_fin,
                 estado = :estado
@@ -39,7 +37,21 @@ class ObraModel extends Model {
     }
 
     public static function delete($id) {
-        $stmt = self::db()->prepare("DELETE FROM obras WHERE id=?");
-        $stmt->execute([$id]);
+        $db = self::db();
+        $db->beginTransaction();
+
+        // borrar dependencias primero
+        $stmt = $db->prepare("DELETE FROM obra_materiales WHERE obra_id = ?");
+        $stmt->execute([(int)$id]);
+
+        $stmt = $db->prepare("DELETE FROM gastos WHERE obra_id = ?");
+        $stmt->execute([(int)$id]);
+
+        // ahora borrar la obra
+        $stmt = $db->prepare("DELETE FROM obras WHERE id = ?");
+        $stmt->execute([(int)$id]);
+
+        $db->commit();
     }
+
 }

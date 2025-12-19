@@ -15,21 +15,21 @@ class ProductoModel extends Model {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public static function create($nombre, $precio, $stock, $descripcion, $tienda_id) {
+    public static function create($nombre, $precio, $stock, $descripcion) {
         $stmt = self::db()->prepare("
-            INSERT INTO productos (nombre, precio, stock, descripcion, tienda_id)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO productos (nombre, precio, stock, descripcion)
+            VALUES (?, ?, ?, ?)
         ");
-        $stmt->execute([$nombre, $precio, $stock, $descripcion, $tienda_id]);
+        $stmt->execute([$nombre, $precio, $stock, $descripcion]);
     }
 
-    public static function update($id, $nombre, $precio, $stock, $descripcion, $tienda_id) {
+    public static function update($id, $nombre, $precio, $stock, $descripcion) {
         $stmt = self::db()->prepare("
             UPDATE productos
-            SET nombre = ?, precio = ?, stock = ?, descripcion = ?, tienda_id = ?
+            SET nombre = ?, precio = ?, stock = ?, descripcion = ?
             WHERE id = ?
         ");
-        $stmt->execute([$nombre, $precio, $stock, $descripcion, $tienda_id, $id]);
+        $stmt->execute([$nombre, $precio, $stock, $descripcion, $id]);
     }
 
     public static function delete($id) {

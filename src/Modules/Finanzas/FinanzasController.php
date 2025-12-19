@@ -8,9 +8,7 @@ class FinanzasController extends Controller
 {
     public function listar()
     {
-        $model = new GastoModel();
-        $gastos = $model->getAll();
-
+        $gastos = GastoModel::all();
         $this->view('finanzas/finanzas_listar', compact('gastos'));
     }
 
@@ -19,8 +17,16 @@ class FinanzasController extends Controller
         $obras = ObraModel::all();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $model = new GastoModel();
-            $model->create($_POST);
+
+            // Filtrar solo columnas existentes en la tabla gastos
+            $data = [
+                'descripcion' => $_POST['descripcion'] ?? '',
+                'monto'       => isset($_POST['monto']) ? (float)$_POST['monto'] : 0,
+                'fecha'       => $_POST['fecha'] ?? date('Y-m-d'),
+                'obra_id'     => (isset($_POST['obra_id']) && $_POST['obra_id'] !== '') ? (int)$_POST['obra_id'] : null,
+            ];
+
+            GastoModel::create($data);
 
             header('Location: index.php?r=finanzas');
             exit;
@@ -31,16 +37,27 @@ class FinanzasController extends Controller
 
     public function editar()
     {
-        require_once __DIR__ . '/../Obras/ObraModel.php';
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $gasto = GastoModel::find($id);
 
-        $model = new GastoModel();
-        $gasto = $model->getById($_GET['id']);
+        if (!$gasto) {
+            header('Location: index.php?r=finanzas');
+            exit;
+        }
 
-        // cargar obras
         $obras = ObraModel::all();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $model->update($_GET['id'], $_POST);
+
+            $data = [
+                'descripcion' => $_POST['descripcion'] ?? '',
+                'monto'       => isset($_POST['monto']) ? (float)$_POST['monto'] : 0,
+                'fecha'       => $_POST['fecha'] ?? date('Y-m-d'),
+                'obra_id'     => (isset($_POST['obra_id']) && $_POST['obra_id'] !== '') ? (int)$_POST['obra_id'] : null,
+            ];
+
+            GastoModel::update($id, $data);
+
             header('Location: index.php?r=finanzas');
             exit;
         }
@@ -48,11 +65,12 @@ class FinanzasController extends Controller
         $this->view('finanzas/finanzas_editar', compact('gasto', 'obras'));
     }
 
-
     public function borrar()
     {
-        $model = new GastoModel();
-        $model->delete($_GET['id']);
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        if ($id > 0) {
+            GastoModel::delete($id);
+        }
 
         header('Location: index.php?r=finanzas');
         exit;

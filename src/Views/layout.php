@@ -38,7 +38,7 @@
 
         <!-- Productos -->
         <li class="nav-item">
-          <a class="nav-link" href="index.php?r=productos">Productos</a>
+          <a class="nav-link" href="index.php?r=productos">Inventario</a>
         </li>
 
         <!-- Obras -->

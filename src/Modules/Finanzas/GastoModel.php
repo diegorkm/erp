@@ -1,66 +1,57 @@
 <?php
 
-require_once __DIR__ . '/../../Core/Controller.php';
-require_once __DIR__ . '/GastoModel.php';
-require_once __DIR__ . '/../Obras/ObraModel.php';
+require_once __DIR__ . '/../../Core/Model.php';
 
-class GastoModel extends Model
-{
-    protected $table = 'gastos';
+class GastoModel extends Model {
 
-    public function getAll()
-    {
-        return $this->db()->query("
+    public static function all() {
+        return self::db()->query("
             SELECT g.*, o.nombre AS obra
             FROM gastos g
-            LEFT JOIN obras o ON g.obra_id = o.id
-            ORDER BY g.fecha DESC
+            LEFT JOIN obras o ON o.id = g.obra_id
+            ORDER BY g.id DESC
         ")->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getById($id)
-    {
-        $stmt = $this->db()->prepare("SELECT * FROM gastos WHERE id = ?");
-        $stmt->execute([$id]);
+    public static function create($data) {
+        $stmt = self::db()->prepare("
+            INSERT INTO gastos (descripcion, monto, fecha, obra_id)
+            VALUES (:descripcion, :monto, :fecha, :obra_id)
+        ");
+        $stmt->execute([
+            ':descripcion' => $data['descripcion'] ?? '',
+            ':monto'       => $data['monto'] ?? 0,
+            ':fecha'       => $data['fecha'] ?? date('Y-m-d'),
+            ':obra_id'     => !empty($data['obra_id']) ? (int)$data['obra_id'] : null,
+        ]);
+    }
+
+    public static function find($id) {
+        $stmt = self::db()->prepare("SELECT * FROM gastos WHERE id = ?");
+        $stmt->execute([(int)$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function create($data)
-    {
-        $stmt = $this->db()->prepare("
-            INSERT INTO gastos (descripcion, monto, fecha, categoria, obra_id)
-            VALUES (?, ?, ?, ?, ?)
-        ");
-
-        return $stmt->execute([
-            $data['descripcion'],
-            $data['monto'],
-            $data['fecha'],
-            $data['categoria'] ?? null,
-            $data['obra_id']
-        ]);
-    }
-
-    public function update($id, $data)
-    {
-        $stmt = $this->db()->prepare("
+    public static function update($id, $data) {
+        $stmt = self::db()->prepare("
             UPDATE gastos
-            SET descripcion=?, monto=?, fecha=?, categoria=?
-            WHERE id=?
+            SET descripcion = :descripcion,
+                monto = :monto,
+                fecha = :fecha,
+                obra_id = :obra_id
+            WHERE id = :id
         ");
-
         $stmt->execute([
-            $data['descripcion'],
-            $data['monto'],
-            $data['fecha'],
-            $data['categoria'] ?? null,
-            $id
+            ':descripcion' => $data['descripcion'] ?? '',
+            ':monto'       => $data['monto'] ?? 0,
+            ':fecha'       => $data['fecha'] ?? date('Y-m-d'),
+            ':obra_id'     => !empty($data['obra_id']) ? (int)$data['obra_id'] : null,
+            ':id'          => (int)$id,
         ]);
     }
 
-    public function delete($id)
-    {
-        $stmt = $this->db()->prepare("DELETE FROM gastos WHERE id=?");
-        $stmt->execute([$id]);
+    public static function delete($id) {
+        $stmt = self::db()->prepare("DELETE FROM gastos WHERE id = ?");
+        $stmt->execute([(int)$id]);
     }
 }

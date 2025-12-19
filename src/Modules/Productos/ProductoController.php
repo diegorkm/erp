@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../../Core/Controller.php';
 require_once __DIR__ . '/ProductoModel.php';
-require_once __DIR__ . '/../Compras/TiendaModel.php';
 
 class ProductoController extends Controller {
 
@@ -12,34 +11,48 @@ class ProductoController extends Controller {
     }
 
     public function crear() {
-        $tiendas = TiendaModel::all();
-
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            ProductoModel::create($_POST['nombre'], $_POST['precio'], $_POST['stock'], $_POST['descripcion'], $_POST['tienda_id']);
+            $nombre = $_POST['nombre'] ?? '';
+            $precio = $_POST['precio'] ?? 0;
+            $stock  = $_POST['stock'] ?? 0;
+            $descripcion = $_POST['descripcion'] ?? null;
+
+            ProductoModel::create($nombre, $precio, $stock, $descripcion);
             header("Location: index.php?r=productos");
             exit;
         }
 
-        $this->view('productos/productos_crear', compact('tiendas'));
+        $this->view('productos/productos_crear');
     }
 
     public function editar() {
-        $id = $_GET['id'];
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
         $producto = ProductoModel::find($id);
-        $tiendas = TiendaModel::all();
-
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            ProductoModel::update($id, $_POST['nombre'], $_POST['precio'], $_POST['stock'], $_POST['descripcion'], $_POST['tienda_id']);
+        if (!$producto) {
             header("Location: index.php?r=productos");
             exit;
         }
 
-        $this->view('productos/productos_editar', compact('producto', 'tiendas'));
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nombre = $_POST['nombre'] ?? '';
+            $precio = $_POST['precio'] ?? 0;
+            $stock  = $_POST['stock'] ?? 0;
+            $descripcion = $_POST['descripcion'] ?? null;
+
+            ProductoModel::update($id, $nombre, $precio, $stock, $descripcion);
+            header("Location: index.php?r=productos");
+            exit;
+        }
+
+        $this->view('productos/productos_editar', compact('producto'));
     }
 
     public function borrar() {
-        $id = $_GET['id'];
-        ProductoModel::delete($id);
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        if ($id > 0) {
+            ProductoModel::delete($id);
+        }
         header("Location: index.php?r=productos");
+        exit;
     }
 }
